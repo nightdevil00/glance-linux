@@ -178,11 +178,21 @@ python -m venv .venv && .venv/bin/pip install -e '.[runtime,gui,dev]'
 .venv/bin/glancectl live --mode heavy        # liveness against your webcam, no unlock
 ```
 
-The camera is the first V4L2 node that captures video, skipping hardware
-codecs and metadata nodes; on an Apple Silicon Mac under Asahi that is
-`/dev/video1`, because `/dev/video0` is the video decoder. Set
-`GLANCE_DEVICE=/dev/videoN` (in the environment, or in the service with
-`systemctl --user edit glanced`) or pass `--device` to pick another one.
+The camera is libcamera when it can see one: the MIPI cameras behind Intel's
+IPU6/IPU7 (and some Arm laptops) expose only raw Bayer nodes under
+`/dev/video*`, and libcamera's software ISP is what turns those into a
+picture. Otherwise it falls back to the first V4L2 node that captures video,
+skipping hardware codecs and metadata nodes; on an Apple Silicon Mac under
+Asahi that is `/dev/video1`, because `/dev/video0` is the video decoder. Set
+`GLANCE_DEVICE` (in the environment, or in the service with
+`systemctl --user edit glanced`) or pass `--device` to pick another one:
+`/dev/videoN` forces the V4L2 path, `libcamera` or `libcamera:<index-or-id>`
+forces libcamera.
+
+A sensor mounted upside down on a machine whose kernel does not declare it
+gets rotated frames. Write the clockwise correction — 0, 90, 180 or 270 — to
+`~/.local/share/glance/camera-rotation` (`$GLANCE_ROTATE` overrides it) and
+re-enroll.
 
 Then the real thing:
 

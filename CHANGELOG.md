@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Camera capture through libcamera, for machines whose `/dev/video*` nodes are
+  raw Bayer and need the ISP libcamera carries: the Intel IPU6/IPU7 laptop
+  cameras, and other MIPI sensors behind a software ISP. `src/glanced/capture.py`
+  picks libcamera when it can see a camera and falls back to V4L2;
+  `/dev/videoN` still forces the V4L2 path, while `libcamera` or
+  `libcamera:<index-or-id>` forces libcamera. `src/glanced/libcamera_capture.py`
+  gives the reader thread the same grab/retrieve surface as
+  `cv2.VideoCapture`, asks for a size above half the sensor width (below it,
+  libcamera 0.7's SoftwareIsp aborts on a histogram assertion), scales the
+  result back to the size the caller asked for, and rotates frames by
+  `$GLANCE_ROTATE` or `~/.local/share/glance/camera-rotation` for sensors
+  mounted upside down without a declared rotation.
+- `glancectl enroll` now says "the camera delivered no frames" instead of
+  crashing in `np.stack([])` when a node opens but never streams.
+
 ## 0.4.0 — 2026-10-22
 
 ### Added
